@@ -1,0 +1,14 @@
+{
+  "materials": [
+    { "id": "mat-proyector-1", "nombre": "Proyector Epson PowerLite", "categoria": "Proyección", "descripcion": "Proyector con cable HDMI y control remoto.", "estado": "disponible", "prestamoId": null },
+    { "id": "mat-proyector-2", "nombre": "Proyector BenQ MS560", "categoria": "Proyección", "descripcion": "Incluye cable VGA y de corriente.", "estado": "disponible", "prestamoId": null },
+    { "id": "mat-laptop-1", "nombre": "Laptop Dell Latitude", "categoria": "Cómputo", "descripcion": "Con cargador. Windows 11 y paquetería de oficina.", "estado": "disponible", "prestamoId": null },
+    { "id": "mat-bocina-1", "nombre": "Bocina Bluetooth JBL", "categoria": "Audio", "descripcion": "Bocina portátil con cable auxiliar.", "estado": "disponible", "prestamoId": null },
+    { "id": "mat-microfono-1", "nombre": "Micrófono inalámbrico", "categoria": "Audio", "descripcion": "Micrófono de mano con receptor.", "estado": "disponible", "prestamoId": null },
+    { "id": "mat-hdmi-1", "nombre": "Cable HDMI 5 m", "categoria": "Accesorios", "descripcion": "Cable HDMI de 5 metros.", "estado": "disponible", "prestamoId": null },
+    { "id": "mat-extension-1", "nombre": "Extensión eléctrica", "categoria": "Accesorios", "descripcion": "Extensión de 6 contactos, 3 metros.", "estado": "disponible", "prestamoId": null },
+    { "id": "mat-apuntador-1", "nombre": "Apuntador láser", "categoria": "Accesorios", "descripcion": "Presentador inalámbrico con láser.", "estado": "disponible", "prestamoId": null }
+  ],
+  "loans": [],
+  "processed": []
+}

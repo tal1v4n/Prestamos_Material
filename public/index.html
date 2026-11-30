@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#0f5c6e">
+    <meta name="description" content="PrestaLab: control de préstamo de material escolar, funciona sin conexión.">
+    <title>PrestaLab | Préstamo de material</title>
+    <link rel="icon" href="/assets/icon.svg" type="image/svg+xml">
+    <link rel="apple-touch-icon" href="/assets/icon-192.png">
+    <link rel="manifest" href="/manifest.json">
+    <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+    <div id="shell" class="app-shell" hidden>
+        <!-- CABECERA: marca, menú y estado de conexión -->
+        <header class="site-header">
+            <div class="header-inner">
+                <button onclick="mostrarPantalla('inicio')" class="brand" type="button">
+                    <img src="/assets/icon.svg" alt="" width="38" height="38">
+                    <span>PrestaLab<small>PRÉSTAMO DE MATERIAL</small></span>
+                </button>
+                <nav class="nav" aria-label="Secciones">
+                    <button id="btnInicio" onclick="mostrarPantalla('inicio')" class="active" type="button"><span aria-hidden="true">⌂</span>Inicio</button>
+                    <button id="btnInventario" onclick="mostrarPantalla('inventario')" type="button"><span aria-hidden="true">▦</span>Inventario</button>
+                    <button id="btnPrestar" onclick="mostrarPantalla('prestar')" type="button"><span aria-hidden="true">↗</span>Prestar</button>
+                    <button id="btnDevolver" onclick="mostrarPantalla('devolver')" type="button"><span aria-hidden="true">↙</span>Devolver</button>
+                    <button id="btnHistorial" onclick="mostrarPantalla('historial')" type="button"><span aria-hidden="true">☰</span>Historial</button>
+                    <button id="btnAjustes" onclick="mostrarPantalla('ajustes')" type="button"><span aria-hidden="true">⚙</span>Ajustes<b id="pendingBadge" class="count" hidden>0</b></button>
+                </nav>
+                <span id="networkStatus" class="network" role="status">● Verificando</span>
+            </div>
+        </header>
+
+        <main id="main">
+            <!-- 1. INICIO (Home): el diseño está en HTML, las cifras se actualizan con JS -->
+            <section id="pantallaInicio" class="pantalla">
+                <section class="hero">
+                    <div class="container hero-inner">
+                        <div>
+                            <div class="eyebrow light">Control de préstamo de material</div>
+                            <h1>Presta, registra y recupera el material <span>aunque no haya Internet.</span></h1>
+                            <p>Proyectores, laptops, bocinas y accesorios del plantel. Cada préstamo queda guardado en el dispositivo y se sincroniza con el servidor al recuperar la conexión.</p>
+                            <div class="hero-actions">
+                                <button onclick="mostrarPantalla('prestar')" class="btn light" type="button">↗ Nuevo préstamo</button>
+                                <button onclick="mostrarPantalla('devolver')" class="btn ghost" type="button">↙ Registrar devolución</button>
+                            </div>
+                        </div>
+                        <img class="hero-art" src="/assets/hero.svg" alt="Ilustración de un proyector">
+                    </div>
+                </section>
+
+                <section class="section">
+                    <div class="container">
+                        <div class="stats">
+                            <button onclick="filtroCategoria='Disponibles'; mostrarPantalla('inventario')" class="stat" type="button"><b id="totalDisponibles">0</b>Disponibles</button>
+                            <button onclick="filtroHistorial='Activos'; mostrarPantalla('historial')" class="stat" type="button"><b id="totalPrestados">0</b>Prestados</button>
+                            <button onclick="filtroHistorial='Vencidos'; mostrarPantalla('historial')" class="stat danger" type="button"><b id="totalVencidos">0</b>Vencidos</button>
+                            <button onclick="mostrarPantalla('ajustes')" class="stat pending" type="button"><b id="totalPendientes">0</b>Sin sincronizar</button>
+                        </div>
+                        <p id="inicioEstado" class="hint" role="status"></p>
+                        <div id="alertasVencidos" class="alerts"></div>
+
+                        <h2>Módulos</h2>
+                        <div class="modules">
+                            <button onclick="mostrarPantalla('inventario')" class="module" type="button"><span>▦</span><strong>Inventario</strong><small>Consulta, agrega o edita material</small></button>
+                            <button onclick="mostrarPantalla('prestar')" class="module" type="button"><span>↗</span><strong>Prestar</strong><small>Registra un préstamo con foto de evidencia</small></button>
+                            <button onclick="mostrarPantalla('devolver')" class="module" type="button"><span>↙</span><strong>Devolver</strong><small>Recibe el material y revisa su estado</small></button>
+                            <button onclick="mostrarPantalla('historial')" class="module" type="button"><span>☰</span><strong>Historial</strong><small>Todos los préstamos y sus evidencias</small></button>
+                            <a href="/reporte" target="_blank" rel="noopener" class="module"><span>⎙</span><strong>Reporte del servidor</strong><small>Vista HTML generada en el backend</small></a>
+                            <button onclick="mostrarPantalla('ajustes')" class="module" type="button"><span>⚙</span><strong>Ajustes</strong><small>Notificaciones y sincronización</small></button>
+                        </div>
+
+                        <div class="section-head">
+                            <h2>Actividad reciente</h2>
+                            <button onclick="mostrarPantalla('historial')" class="text-btn" type="button">Ver historial →</button>
+                        </div>
+                        <div id="recientes"></div>
+                    </div>
+                </section>
+            </section>
+
+            <!-- 2. INVENTARIO: tarjetas generadas con los datos del servidor / IndexedDB -->
+            <section id="pantallaInventario" class="pantalla" hidden>
+                <section class="page-hero"><div class="container">
+                    <div class="eyebrow">Inventario</div>
+                    <h1>Material del plantel</h1>
+                    <p>Estado actual de cada equipo. Los datos vienen del servidor y se guardan en IndexedDB.</p>
+                </div></section>
+                <section class="section"><div class="container">
+                    <p id="inventarioEstado" class="hint" role="status"></p>
+                    <div class="toolbar">
+                        <div id="filtrosInventario" class="filters"></div>
+                        <div class="flex">
+                            <input id="buscarMaterial" oninput="buscarEnInventario()" class="search" type="search" placeholder="Buscar material..." aria-label="Buscar material">
+                            <button onclick="abrirFormularioMaterial()" class="btn" type="button">+ Material</button>
+                        </div>
+                    </div>
+
+                    <div id="panelMaterial" class="panel mb" hidden>
+                        <h2 id="materialTitulo">Agregar material</h2>
+                        <form id="materialForm" onsubmit="guardarMaterial(event)">
+                            <div class="form-grid">
+                                <div class="field"><label for="materialNombre">Nombre *</label>
+                                    <input id="materialNombre" required maxlength="80" placeholder="Ej. Proyector Epson">
+                                </div>
+                                <div class="field"><label for="materialCategoria">Categoría</label>
+                                    <select id="materialCategoria">
+                                        <option>Proyección</option><option>Cómputo</option><option>Audio</option><option>Accesorios</option>
+                                    </select>
+                                </div>
+                                <div class="field full"><label for="materialDescripcion">Descripción</label>
+                                    <input id="materialDescripcion" maxlength="300" placeholder="Accesorios incluidos, número de inventario...">
+                                </div>
+                            </div>
+                            <div class="form-actions">
+                                <button class="btn" type="submit">Guardar</button>
+                                <button onclick="cerrarFormularioMaterial()" class="btn secondary" type="button">Cancelar</button>
+                                <button id="btnEliminarMaterial" onclick="eliminarMaterial()" class="btn danger" type="button" hidden>Eliminar</button>
+                            </div>
+                        </form>
+                    </div>
+
+                    <div id="listaMateriales"></div>
+                </div></section>
+            </section>
+
+            <!-- 3. PRESTAR: formulario de préstamo con evidencia fotográfica -->
+            <section id="pantallaPrestar" class="pantalla" hidden>
+                <section class="page-hero"><div class="container">
+                    <div class="eyebrow">Nuevo préstamo</div>
+                    <h1>Prestar material</h1>
+                    <p>Funciona sin conexión: el préstamo se guarda en el dispositivo y se envía después.</p>
+                </div></section>
+                <section class="section"><div class="container narrow">
+                    <div id="avisoBloqueo" class="alert blocking" role="alert" hidden>
+                        <strong>⛔ Préstamo bloqueado</strong>
+                        <p id="avisoBloqueoTexto"></p>
+                        <button id="btnIrDevolucion" class="btn small" type="button">Registrar su devolución</button>
+                    </div>
+                    <form id="prestamoForm" onsubmit="registrarPrestamo(event)" class="panel">
+                        <div class="form-grid">
+                            <div class="field full"><label for="prestamoMaterial">Material *</label>
+                                <select id="prestamoMaterial" onchange="revisarMaterialElegido()" required></select>
+                                <p id="estadoMaterialElegido" class="hint" role="status"></p>
+                            </div>
+                            <div class="field"><label for="prestamoNombre">Nombre de quien solicita *</label>
+                                <input id="prestamoNombre" required maxlength="80" autocomplete="name" placeholder="Ej. Ana López">
+                            </div>
+                            <div class="field"><label for="prestamoMatricula">Matrícula / No. empleado *</label>
+                                <input id="prestamoMatricula" required maxlength="20" placeholder="Ej. UTP0123456">
+                            </div>
+                            <div class="field"><label for="prestamoGrupo">Grupo</label>
+                                <input id="prestamoGrupo" maxlength="20" placeholder="Ej. TIC-51">
+                            </div>
+                            <div class="field"><label for="prestamoAula">Aula / lugar de uso</label>
+                                <input id="prestamoAula" maxlength="40" placeholder="Ej. Edificio D, aula 3">
+                            </div>
+                            <div class="field full"><label for="prestamoLimite">Fecha y hora límite de devolución *</label>
+                                <input id="prestamoLimite" type="datetime-local" required>
+                            </div>
+                        </div>
+
+                        <div class="evidence mt">
+                            <h3>Evidencia del estado del material</h3>
+                            <p class="subtle">Toma una foto del equipo al entregarlo (opcional). Se guarda en IndexedDB.</p>
+                            <div class="flex">
+                                <button onclick="Encender('prestamo')" class="btn secondary small" type="button">📷 Abrir cámara</button>
+                                <label class="btn secondary small" for="prestamoArchivo">Elegir imagen</label>
+                            </div>
+                            <input id="prestamoArchivo" onchange="ElegirImagen(this, 'prestamo')" type="file" accept="image/*" capture="environment" hidden>
+                            <video id="prestamoVideo" class="camera-preview" autoplay playsinline muted hidden></video>
+                            <div id="prestamoBotones" class="flex mt" hidden>
+                                <button onclick="TomarFoto()" class="btn small" type="button">Capturar foto</button>
+                                <button onclick="Apagar()" class="btn secondary small" type="button">Cerrar cámara</button>
+                            </div>
+                            <div id="prestamoVista" class="gallery"></div>
+                        </div>
+
+                        <div class="form-actions">
+                            <button class="btn" type="submit">Registrar préstamo</button>
+                            <button onclick="mostrarPantalla('inventario')" class="btn secondary" type="button">Cancelar</button>
+                        </div>
+                    </form>
+                </div></section>
+            </section>
+
+            <!-- 4. DEVOLVER: préstamos activos y formulario de devolución -->
+            <section id="pantallaDevolver" class="pantalla" hidden>
+                <section class="page-hero"><div class="container">
+                    <div class="eyebrow">Devoluciones</div>
+                    <h1>Registrar devolución</h1>
+                    <p>Elige el préstamo activo, revisa el estado del material y confirma.</p>
+                </div></section>
+                <section class="section"><div class="container">
+                    <div id="panelDevolucion" class="panel mb highlight" hidden>
+                        <h2>Confirmar devolución</h2>
+                        <p id="devolucionResumen"></p>
+                        <p id="devolucionVencido" class="alert" hidden>⚠ Este préstamo se devuelve después de la fecha límite.</p>
+                        <form id="devolucionForm" onsubmit="registrarDevolucion(event)">
+                            <div class="form-grid">
+                                <div class="field"><label for="devolucionEstado">Estado del material</label>
+                                    <select id="devolucionEstado">
+                                        <option>Bueno</option><option>Con detalles menores</option><option>Dañado</option><option>Incompleto</option>
+                                    </select>
+                                </div>
+                                <div class="field"><label for="devolucionNotas">Observaciones</label>
+                                    <input id="devolucionNotas" maxlength="200" placeholder="Ej. Falta el control remoto">
+                                </div>
+                            </div>
+                            <div class="evidence mt">
+                                <h3>Evidencia al recibir</h3>
+                                <div class="flex">
+                                    <button onclick="Encender('devolucion')" class="btn secondary small" type="button">📷 Abrir cámara</button>
+                                    <label class="btn secondary small" for="devolucionArchivo">Elegir imagen</label>
+                                </div>
+                                <input id="devolucionArchivo" onchange="ElegirImagen(this, 'devolucion')" type="file" accept="image/*" capture="environment" hidden>
+                                <video id="devolucionVideo" class="camera-preview" autoplay playsinline muted hidden></video>
+                                <div id="devolucionBotones" class="flex mt" hidden>
+                                    <button onclick="TomarFoto()" class="btn small" type="button">Capturar foto</button>
+                                    <button onclick="Apagar()" class="btn secondary small" type="button">Cerrar cámara</button>
+                                </div>
+                                <div id="devolucionVista" class="gallery"></div>
+                            </div>
+                            <div class="form-actions">
+                                <button class="btn" type="submit">Confirmar devolución</button>
+                                <button onclick="prestamoParaDevolver=''; mostrarDevolver()" class="btn secondary" type="button">Cancelar</button>
+                            </div>
+                        </form>
+                    </div>
+                    <h2>Materiales prestados</h2>
+                    <div id="listaActivos"></div>
+                </div></section>
+            </section>
+
+            <!-- 5. HISTORIAL -->
+            <section id="pantallaHistorial" class="pantalla" hidden>
+                <section class="page-hero"><div class="container">
+                    <div class="eyebrow">Historial</div>
+                    <h1>Préstamos registrados</h1>
+                    <p>Incluye los préstamos hechos sin conexión que aún no llegan al servidor.</p>
+                </div></section>
+                <section class="section"><div class="container">
+                    <div class="toolbar">
+                        <div id="filtrosHistorial" class="filters"></div>
+                        <input id="buscarHistorial" oninput="buscarEnHistorial()" class="search" type="search" placeholder="Material, nombre o matrícula..." aria-label="Buscar préstamo">
+                    </div>
+                    <div id="listaHistorial"></div>
+                </div></section>
+            </section>
+
+            <!-- 6. AJUSTES -->
+            <section id="pantallaAjustes" class="pantalla" hidden>
+                <section class="page-hero"><div class="container">
+                    <div class="eyebrow">Ajustes</div>
+                    <h1>Notificaciones y sincronización</h1>
+                    <p>Permisos del dispositivo y estado de los datos locales.</p>
+                </div></section>
+                <section class="section"><div class="container settings">
+                    <div class="panel">
+                        <h3>🔔 Notificaciones</h3>
+                        <p class="subtle">Avisos de préstamo sin conexión, préstamo bloqueado, vencimientos, sincronización y rechazos.</p>
+                        <p id="estadoNotificaciones" class="hint"></p>
+                        <button id="notifyButton" onclick="activarNotificaciones()" class="btn" type="button">Activar notificaciones</button>
+                    </div>
+                    <div class="panel">
+                        <h3>⇅ Sincronización offline</h3>
+                        <p id="pendingText" class="subtle">0 operaciones pendientes de enviar.</p>
+                        <ul id="listaPendientes" class="op-list"></ul>
+                        <p id="ultimaActualizacion" class="hint"></p>
+                        <button onclick="sincronizarAhora()" class="btn secondary" type="button">Sincronizar ahora</button>
+                        <div id="seccionRechazos" class="mt" hidden>
+                            <h4>Operaciones rechazadas por el servidor</h4>
+                            <ul id="listaRechazos" class="op-list danger-text"></ul>
+                        </div>
+                    </div>
+                    <div class="panel">
+                        <h3>🗄 Almacenamiento local</h3>
+                        <p id="conteoLocal" class="subtle"></p>
+                        <p id="espacioUsado" class="hint"></p>
+                        <a href="/reporte" target="_blank" rel="noopener" class="btn secondary">Abrir reporte del servidor ↗</a>
+                    </div>
+                </div></section>
+            </section>
+        </main>
+
+        <footer class="footer"><div class="container foot-content">
+            <div><strong>PrestaLab</strong> · Control de préstamo de material</div>
+            <a href="/reporte" target="_blank" rel="noopener">Reporte del servidor ↗</a>
+        </div></footer>
+    </div>
+
+    <canvas id="lienzo" hidden></canvas>
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+    <!-- Orden de carga: base de datos, API, cámara y lógica principal -->
+    <script src="/js/db.js"></script>
+    <script src="/js/api.js"></script>
+    <script src="/js/camera.js"></script>
+    <script src="/js/app.js"></script>
+</body>
+</html>

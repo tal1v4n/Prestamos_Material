@@ -1,0 +1,14 @@
+{
+  "name": "prestalab-pwa",
+  "version": "1.0.0",
+  "private": true,
+  "description": "PWA para el control de préstamo de material con IndexedDB, backend Node.js y sincronización offline",
+  "scripts": {
+    "start": "node server.js",
+    "check": "node --check server.js && node --check public/sw.js && node --check public/js/db.js && node --check public/js/api.js && node --check public/js/camera.js && node --check public/js/app.js",
+    "reset": "node -e \"require('fs').copyFileSync('data/db.inicial.json','data/db.json')\" && echo Base de datos reiniciada"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

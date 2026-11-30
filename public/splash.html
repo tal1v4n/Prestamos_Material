@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#0f5c6e">
+    <title>Bienvenido | PrestaLab</title>
+    <link rel="manifest" href="/manifest.json">
+    <link rel="icon" href="/assets/icon.svg" type="image/svg+xml">
+    <style>
+        body {
+            margin: 0;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+            font-family: system-ui, Segoe UI, Arial, sans-serif;
+            color: white;
+            background: linear-gradient(160deg, #0f5c6e, #0a3d4a);
+            padding: 16px;
+            box-sizing: border-box;
+        }
+        img {
+            width: 150px;
+            height: 150px;
+            border-radius: 32px;
+            box-shadow: 0 18px 50px rgba(0, 0, 0, .3);
+            animation: aparecer .8s ease-out;
+        }
+        h1 { font-size: clamp(34px, 8vw, 48px); margin: 22px 0 6px; letter-spacing: -.02em; }
+        p { font-size: 17px; margin: 6px 0; color: #cdeef3; }
+        .barra {
+            width: min(260px, 80vw);
+            height: 6px;
+            margin: 26px auto 12px;
+            background: rgba(255, 255, 255, .2);
+            border-radius: 99px;
+            overflow: hidden;
+        }
+        .barra div {
+            height: 100%;
+            width: 0;
+            background: #ffc845;
+            border-radius: 99px;
+            animation: cargar 3s ease-in-out forwards;
+        }
+        #paso { font-size: 14px; min-height: 20px; }
+        a { color: white; font-size: 14px; }
+        @keyframes aparecer { from { transform: scale(.7); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+        @keyframes cargar { to { width: 100%; } }
+        @media (prefers-reduced-motion: reduce) { img, .barra div { animation: none; width: 100%; } }
+    </style>
+</head>
+<body>
+    <main>
+        <img src="/assets/icon-512.png" alt="Logotipo de PrestaLab">
+        <h1>PrestaLab</h1>
+        <p>Control de préstamo de material</p>
+        <div class="barra" aria-hidden="true"><div></div></div>
+        <p id="paso" role="status">Iniciando...</p>
+        <a href="/index.html">Entrar ahora</a>
+    </main>
+
+    <script src="/js/db.js"></script>
+    <script>
+        const paso = document.getElementById("paso");
+
+        // 1. Registrar Service Worker (descarga el caché estático)
+        if ("serviceWorker" in navigator) {
+            paso.textContent = "Preparando modo sin conexión...";
+            navigator.serviceWorker.register("/sw.js")
+                .then(() => console.log("Service Worker registrado correctamente"))
+                .catch(error => console.log("Error al registrar:", error));
+        }
+
+        // 2. Abrir/crear la base de datos local
+        setTimeout(() => {
+            paso.textContent = "Abriendo base de datos local...";
+            abrirBD()
+                .then(() => { paso.textContent = navigator.onLine ? "Listo" : "Listo (sin conexión)"; })
+                .catch(() => { paso.textContent = "No se pudo abrir IndexedDB"; });
+        }, 1000);
+
+        // 3. Redireccionar a la pantalla principal
+        setTimeout(() => {
+            window.location.replace("/index.html");
+        }, 3000);
+    </script>
+</body>
+</html>
